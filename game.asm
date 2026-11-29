@@ -66,7 +66,7 @@ REI_FOGUEIRA_Y equ CAMP_Y - BOXREI_A + 10
 BOSS_HITBOX_L equ 30  
 BOSS_HITBOX_A equ 50
 
-; Centro visivel do frame 1 dentro da imagem de 200 x 225 (inclui margens).
+; Centro de referencia do boss; as margens de cada pose sao compensadas no desenho.
 BOSS_CENTRO_X equ 116
 BOSS_CENTRO_Y equ 74
 
@@ -192,9 +192,14 @@ section .data
                   dq boss_ataque4_bmp, boss_ataque5_bmp, boss_ataque6_bmp
                   dq boss_dash1_bmp, boss_dash2_bmp, boss_vulneravel_bmp, boss_morte_bmp
     ; Recortes em pixels dos desenhos novos, sem alterar os arquivos originais.
-    boss_vulneravel_src dd 38, 50, 46, 54
+    ; Deslocamentos visuais (x, y) por frame: centro do corpo e pes na hitbox.
+    ; Movimento, ataque1, ataque2..6, dash1..2, vulneravel e morte.
+    boss_desenho_offsets dd 10, 6, 9, -3
+                         dd 1, -8, 1, -8, 1, -8, 1, -8, 1, -8
+                         dd 1, -8, 1, -8, 0, 0, 0, 0
+    boss_vulneravel_src dd 37, 49, 48, 56
     boss_morte_src dd 34, 343, 28, 33
-    ; Posicao da imagem completa; o corpo comeca 88 px a direita e 41 px abaixo.
+    ; Origem logica do boss; desenho e hitbox usam seus respectivos deslocamentos.
     boss_rect dd BOSS_INICIO_X, BOSS_INICIO_Y, 0, 0
     modo_leitura db "rb", 0
     img_mode db "rb", 0
@@ -1664,6 +1669,14 @@ PrepararDesenhoBoss:
     mov  [rcx + 8], eax
     mov  eax, [boss_rect + 12]
     mov  [rcx + 12], eax
+    ; Compensa as margens de cada pose sem deslocar a colisao ou a mira.
+    mov  eax, [boss_frame]
+    lea  rdx, [boss_desenho_offsets]
+    lea  rdx, [rdx + rax*8]
+    mov  eax, [rdx]
+    add  [rcx], eax
+    mov  eax, [rdx + 4]
+    add  [rcx + 4], eax
     xor  edx, edx
     cmp  dword [intro_ativa], 0
     jne  .entrada
