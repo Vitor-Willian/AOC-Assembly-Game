@@ -79,6 +79,23 @@ marca a linha logo abaixo dos pes nas tres imagens (108 pixels).
 inicia a introducao na passagem entre mapas, e `AtualizarEntradaArena` avanca
 a animacao no loop normal. A musica acompanha a troca de mapa e o reinicio.
 
+## Cena do segundo boss
+
+Ao derrotar o primeiro boss e subir pelo topo da arena, o jogo carrega
+`chao3.bmp` (cena 2). O boss 2 entra pela direita usando `boss2_rolando.bmp`,
+quica tres vezes enquanto cruza o mapa e aterrissa no ponto de spawn; a entrada
+dura 90 quadros, com saltos progressivamente menores. O combate so e liberado
+depois que aterrissa. Na perseguicao, alterna a cada 8 quadros
+`boss_andando_direita.bmp` e `boss_andando_esquerda.bmp`; no dash volta a usar
+`boss2_rolando.bmp`. O ciclo de ataque segue o boss 1, mas o dash do boss 2 usa
+novamente a velocidade anterior (aproximadamente 11,33 px/quadro) e continua
+ate colidir com o jogador ou atingir o limite da arena. Ao colidir, fica tonto
+e vulneravel por 63 quadros (aproximadamente 1 s), alternando duas vezes entre
+`Boss_tonto_direita.bmp` e `Boss_tonto_esquerda.bmp`; ao ser derrotado, usa a
+mesma pose de morte do boss 1. Durante a carga usa `boss2_preparando.bmp` e
+`boss2_atirando.bmp`. Os arquivos BMP preservam a transparencia das imagens PNG
+originais.
+
 ## Primeiro boss: ciclo de ataque
 
 O boss persegue o jogador com metade da velocidade do player. Depois de um
