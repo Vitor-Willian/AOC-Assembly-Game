@@ -1964,16 +1964,86 @@ AtualizarBoss:
     add eax, BOSS_CENTRO_Y
     cvtsi2ss xmm0, eax
     movss [boss2_laser_y], xmm0
+    mov eax, [rei_x]
+    add eax, BOXREI_L / 2
+    mov ecx, [boss_rect]
+    add ecx, BOSS_CENTRO_X
+    sub eax, ecx
+    mov r8d, eax
+    test r8d, r8d
+    jns .laser_abs_dx
+    neg r8d
+.laser_abs_dx:
+    mov edx, [rei_y]
+    add edx, BOXREI_A / 2
+    mov ecx, [boss_rect + 4]
+    add ecx, BOSS_CENTRO_Y
+    sub edx, ecx
+    mov r9d, edx
+    test r9d, r9d
+    jns .laser_abs_dy
+    neg r9d
+.laser_abs_dy:
+    cmp r8d, r9d
+    ja .laser_horizontal
+    jmp .laser_vertical
+.laser_horizontal:
+    test eax, eax
+    js .laser_esquerda
+    mov dword [boss2_laser_direcao], 0
+    jmp .laser_normalizar
+.laser_esquerda:
+    mov dword [boss2_laser_direcao], 1
+    jmp .laser_normalizar
+.laser_vertical:
+    test edx, edx
+    js .laser_cima
+    mov dword [boss2_laser_direcao], 3
+    jmp .laser_normalizar
+.laser_cima:
+    mov dword [boss2_laser_direcao], 2
+
+.laser_normalizar:
+    cvtsi2ss xmm0, eax
+    cvtsi2ss xmm1, edx
+    movaps xmm2, xmm0
+    mulss xmm2, xmm0
+    movaps xmm3, xmm1
+    mulss xmm3, xmm1
+    addss xmm2, xmm3
+    xorps xmm3, xmm3
+    ucomiss xmm2, xmm3
+    je .laser_direcao_zero
+    sqrtss xmm2, xmm2
+    mov eax, BOSS2_LASER_VELOCIDADE
+    cvtsi2ss xmm3, eax
+    divss xmm3, xmm2
+    mulss xmm0, xmm3
+    mulss xmm1, xmm3
+    movss [boss2_laser_vx], xmm0
+    movss [boss2_laser_vy], xmm1
+    jmp .laser_boss2
+.laser_direcao_zero:
+    xorps xmm0, xmm0
+    mov eax, BOSS2_LASER_VELOCIDADE
+    cvtsi2ss xmm1, eax
+    movss [boss2_laser_vx], xmm0
+    movss [boss2_laser_vy], xmm1
     jmp .laser_boss2
 
 .laser_boss2:
     cmp dword [boss_contador], BOSS2_LASER_QUADROS
-    jae .inicia_vulneravel
+    jae .laser_boss2_fim
     mov dword [boss_frame], BOSS_FRAME_ANDANDO
     call AtualizarLaserBoss2
-    test eax, eax
-    jnz .inicia_vulneravel
     inc dword [boss_contador]
+    jmp .fim
+
+.laser_boss2_fim:
+    mov dword [boss2_laser_ativo], 0
+    mov dword [boss_estado], BOSS_PERSEGUIR
+    mov dword [boss_contador], 0
+    call AtualizarPercivalHitbox
     jmp .fim
 
 .dash:

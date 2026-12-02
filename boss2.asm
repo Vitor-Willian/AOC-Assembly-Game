@@ -1,7 +1,7 @@
 BOSS2_ANDANDO_QUADROS_POR_FRAME equ 8
 BOSS2_LASER equ 5
 BOSS2_LASER_QUADROS equ 90
-BOSS2_LASER_VELOCIDADE equ 5
+BOSS2_LASER_VELOCIDADE equ 8
 BOSS2_LASER_COMPRIMENTO equ 100
 BOSS2_LASER_ESPESSURA equ 18
 
@@ -37,6 +37,8 @@ section .bss
     boss2_laser_ativo resd 1
     boss2_laser_x resd 1
     boss2_laser_y resd 1
+    boss2_laser_vx resd 1
+    boss2_laser_vy resd 1
     boss2_laser_direcao resd 1
     boss2_laser_hitbox resd 4
     boss2_laser_desenho_rect resd 4
@@ -209,78 +211,15 @@ DesenharLaserBoss2:
     add rsp, 8
     ret
 
-; Persegue o centro do jogador, orienta o sprite e testa a hitbox do feixe.
+; Move em linha reta na direcao definida ao disparar e testa a hitbox do feixe.
 AtualizarLaserBoss2:
     sub rsp, 8
-    mov eax, [rei_x]
-    add eax, BOXREI_L / 2
-    cvtsi2ss xmm0, eax
-    subss xmm0, [boss2_laser_x]
-    mov eax, [rei_y]
-    add eax, BOXREI_A / 2
-    cvtsi2ss xmm1, eax
-    subss xmm1, [boss2_laser_y]
-
-    movaps xmm2, xmm0
-    mulss xmm2, xmm0
-    movaps xmm3, xmm1
-    mulss xmm3, xmm1
-    addss xmm2, xmm3
-    xorps xmm3, xmm3
-    ucomiss xmm2, xmm3
-    je .calcular_hitbox
-    sqrtss xmm2, xmm2
-
-    ; A orientacao acompanha o eixo predominante da perseguicao.
-    cvttss2si eax, xmm0
-    test eax, eax
-    jns .abs_dx
-    neg eax
-.abs_dx:
-    cvttss2si ecx, xmm1
-    test ecx, ecx
-    jns .abs_dy
-    neg ecx
-.abs_dy:
-    cmp eax, ecx
-    jb .vertical
-    ucomiss xmm0, xmm3
-    jb .esquerda
-    mov dword [boss2_laser_direcao], 0
-    jmp .avancar
-.esquerda:
-    mov dword [boss2_laser_direcao], 1
-    jmp .avancar
-.vertical:
-    ucomiss xmm1, xmm3
-    jb .cima
-    mov dword [boss2_laser_direcao], 3
-    jmp .avancar
-.cima:
-    mov dword [boss2_laser_direcao], 2
-
-.avancar:
-    mov eax, BOSS2_LASER_VELOCIDADE
-    cvtsi2ss xmm3, eax
-    ucomiss xmm2, xmm3
-    jbe .alvo
-    divss xmm3, xmm2
-    mulss xmm0, xmm3
-    mulss xmm1, xmm3
-    addss xmm0, [boss2_laser_x]
-    addss xmm1, [boss2_laser_y]
+    movss xmm0, [boss2_laser_x]
+    addss xmm0, [boss2_laser_vx]
     movss [boss2_laser_x], xmm0
+    movss xmm1, [boss2_laser_y]
+    addss xmm1, [boss2_laser_vy]
     movss [boss2_laser_y], xmm1
-    jmp .calcular_hitbox
-.alvo:
-    mov eax, [rei_x]
-    add eax, BOXREI_L / 2
-    cvtsi2ss xmm0, eax
-    movss [boss2_laser_x], xmm0
-    mov eax, [rei_y]
-    add eax, BOXREI_A / 2
-    cvtsi2ss xmm0, eax
-    movss [boss2_laser_y], xmm0
 
 .calcular_hitbox:
     mov eax, [boss2_laser_direcao]

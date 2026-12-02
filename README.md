@@ -88,12 +88,14 @@ dura 90 quadros, com saltos progressivamente menores. O combate so e liberado
 depois que aterrissa. Na perseguicao, alterna a cada 8 quadros
 `boss_andando_direita.bmp` e `boss_andando_esquerda.bmp`; no dash volta a usar
 `boss2_rolando.bmp`. Ao fim da carga, o bit menos significativo de `rei_x`
-define o ataque: X par inicia o dash, X impar dispara um laser na direcao do
-jogador. O feixe recalcula a direcao para persegui-lo a 5 px/quadro; sua hitbox
-e de 100 x 18 pixels na horizontal e 18 x 100 na vertical. O laser termina ao
-acertar ou apos 90 quadros. O dash conserva a velocidade anterior
-(aproximadamente 11,33 px/quadro) e continua ate colidir com o jogador ou
-atingir o limite da arena. Ao acertar com o dash ou laser, fica tonto
+define o ataque: X par inicia o dash, X impar dispara um laser apontado para a
+posicao atual do jogador. O feixe segue em linha reta, inclusive na diagonal,
+a 5 px/quadro; usa o sprite horizontal ou vertical do eixo dominante. Sua
+hitbox e de 100 x 18 pixels na horizontal e 18 x 100 na vertical. O laser termina
+apos 90 quadros, mesmo se acertar o jogador; o contato nem o fim do disparo
+deixam o boss tonto ou vulneravel. Ao terminar, ele volta a perseguir. O dash
+conserva a velocidade anterior (aproximadamente 11,33 px/quadro) e continua
+ate colidir com o jogador ou atingir o limite da arena. Ao acertar com o dash, fica tonto
 e vulneravel por 63 quadros (aproximadamente 1 s), alternando duas vezes entre
 `Boss_tonto_direita.bmp` e `Boss_tonto_esquerda.bmp`; ao ser derrotado, usa a
 mesma pose de morte do boss 1. Durante a carga usa `boss2_preparando.bmp` e
