@@ -466,6 +466,30 @@ main:
     mov  rdi, rax
     mov  esi, SDL_BLENDMODE_BLEND
     call SDL_SetTextureBlendMode
+    lea  rdi, [boss2_laser_direita_bmp]
+    call CarregarTextura
+    mov  [boss2_laser_direita_textura], rax
+    mov  rdi, rax
+    mov  esi, SDL_BLENDMODE_BLEND
+    call SDL_SetTextureBlendMode
+    lea  rdi, [boss2_laser_esquerda_bmp]
+    call CarregarTextura
+    mov  [boss2_laser_esquerda_textura], rax
+    mov  rdi, rax
+    mov  esi, SDL_BLENDMODE_BLEND
+    call SDL_SetTextureBlendMode
+    lea  rdi, [boss2_laser_cima_bmp]
+    call CarregarTextura
+    mov  [boss2_laser_cima_textura], rax
+    mov  rdi, rax
+    mov  esi, SDL_BLENDMODE_BLEND
+    call SDL_SetTextureBlendMode
+    lea  rdi, [boss2_laser_baixo_bmp]
+    call CarregarTextura
+    mov  [boss2_laser_baixo_textura], rax
+    mov  rdi, rax
+    mov  esi, SDL_BLENDMODE_BLEND
+    call SDL_SetTextureBlendMode
 
     ; ataque
     lea rdi, [reiAUp_bmp]
@@ -807,6 +831,7 @@ main:
     mov  dword [boss_frame], BOSS_FRAME_ANDANDO
     mov  dword [boss_contador], 0
     mov  dword [boss_meio_passo], 0
+    mov  dword [boss2_laser_ativo], 0
     mov  dword [boss2_em_movimento], 0
     mov  dword [percival_vivo], 0
     mov  dword [intro_ativa], INTRO_BOSS2
@@ -1066,6 +1091,9 @@ main:
     xor  edx, edx
     lea  rcx, [boss2_desenho_rect]
     call SDL_RenderCopy
+    cmp dword [boss_estado], BOSS2_LASER
+    jne .pula_desenho_boss1
+    call DesenharLaserBoss2
     jmp .pula_desenho_boss1
 .desenha_boss2_morto:
     call PrepararDesenhoBoss
@@ -1571,6 +1599,14 @@ main:
     call SDL_DestroyTexture
     mov  rdi, [boss2_tonto_esquerda_textura]
     call SDL_DestroyTexture
+    mov  rdi, [boss2_laser_direita_textura]
+    call SDL_DestroyTexture
+    mov  rdi, [boss2_laser_esquerda_textura]
+    call SDL_DestroyTexture
+    mov  rdi, [boss2_laser_cima_textura]
+    call SDL_DestroyTexture
+    mov  rdi, [boss2_laser_baixo_textura]
+    call SDL_DestroyTexture
     mov  rdi, r15
     call SDL_DestroyTexture
     mov  rdi, [king_idle]
@@ -1664,6 +1700,7 @@ ReiniciarPartida:
     mov  dword [boss_dash_vx], 0
     mov  dword [boss_dash_vy], 0
     mov  dword [boss_meio_passo], 0
+    mov  dword [boss2_laser_ativo], 0
     mov  dword [percival_vivo], 0 ; boss ausente na fogueira e durante a entrada
     mov  qword [percival_hitbox], 0
     mov  qword [percival_hitbox + 8], 0
@@ -1838,6 +1875,8 @@ AtualizarBoss:
     je   .carga
     cmp  dword [boss_estado], BOSS_DASH
     je   .dash
+    cmp  dword [boss_estado], BOSS2_LASER
+    je   .laser_boss2
     cmp  dword [boss_estado], BOSS_VULNERAVEL
     je   .vulneravel
 
@@ -1867,6 +1906,12 @@ AtualizarBoss:
     jmp  .fim
 
 .inicia_dash:
+    cmp  byte [cena_atual], 2
+    jne  .mira_dash
+    test dword [rei_x], 1
+    jz   .mira_dash
+    jmp  .inicia_laser_boss2
+.mira_dash:
     ; Mira no centro atual do jogador uma unica vez; nao o segue durante o dash.
     mov  eax, [rei_x]
     add  eax, BOXREI_L / 2 - BOSS_CENTRO_X
@@ -1905,6 +1950,31 @@ AtualizarBoss:
     mov  dword [boss_contador], 0
     mov rdi, [snd_percival_dash] ; som do dash
     call TocarSom
+    jmp .dash
+
+.inicia_laser_boss2:
+    mov dword [boss_estado], BOSS2_LASER
+    mov dword [boss_contador], 0
+    mov dword [boss2_laser_ativo], 1
+    mov eax, [boss_rect]
+    add eax, BOSS_CENTRO_X
+    cvtsi2ss xmm0, eax
+    movss [boss2_laser_x], xmm0
+    mov eax, [boss_rect + 4]
+    add eax, BOSS_CENTRO_Y
+    cvtsi2ss xmm0, eax
+    movss [boss2_laser_y], xmm0
+    jmp .laser_boss2
+
+.laser_boss2:
+    cmp dword [boss_contador], BOSS2_LASER_QUADROS
+    jae .inicia_vulneravel
+    mov dword [boss_frame], BOSS_FRAME_ANDANDO
+    call AtualizarLaserBoss2
+    test eax, eax
+    jnz .inicia_vulneravel
+    inc dword [boss_contador]
+    jmp .fim
 
 .dash:
     cmp  byte [cena_atual], 2
@@ -1998,6 +2068,7 @@ AtualizarBoss:
 .inicia_vulneravel:
     mov  dword [boss_estado], BOSS_VULNERAVEL
     mov  dword [boss_contador], 0
+    mov  dword [boss2_laser_ativo], 0
     call AtualizarPercivalHitbox
 .vulneravel:
     cmp  byte [cena_atual], 2
