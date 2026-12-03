@@ -79,6 +79,29 @@ marca a linha logo abaixo dos pes nas tres imagens (108 pixels).
 inicia a introducao na passagem entre mapas, e `AtualizarEntradaArena` avanca
 a animacao no loop normal. A musica acompanha a troca de mapa e o reinicio.
 
+## Cena do segundo boss
+
+Ao derrotar o primeiro boss e subir pelo topo da arena, o jogo carrega
+`chao3.bmp` (cena 2). O boss 2 entra pela direita usando `boss2_rolando.bmp`,
+quica tres vezes enquanto cruza o mapa e aterrissa no ponto de spawn; a entrada
+dura 90 quadros, com saltos progressivamente menores. O combate so e liberado
+depois que aterrissa. Na perseguicao, alterna a cada 8 quadros
+`boss_andando_direita.bmp` e `boss_andando_esquerda.bmp`; no dash volta a usar
+`boss2_rolando.bmp`. Ao fim da carga, o bit menos significativo de `rei_x`
+define o ataque: X par inicia o dash, X impar dispara um laser apontado para a
+posicao atual do jogador. O feixe segue em linha reta, inclusive na diagonal,
+a 5 px/quadro; usa o sprite horizontal ou vertical do eixo dominante. Sua
+hitbox e de 100 x 18 pixels na horizontal e 18 x 100 na vertical. O laser termina
+apos 90 quadros, mesmo se acertar o jogador; o contato nem o fim do disparo
+deixam o boss tonto ou vulneravel. Ao terminar, ele volta a perseguir. O dash
+conserva a velocidade anterior (aproximadamente 11,33 px/quadro) e continua
+ate colidir com o jogador ou atingir o limite da arena. Ao acertar com o dash, fica tonto
+e vulneravel por 63 quadros (aproximadamente 1 s), alternando duas vezes entre
+`Boss_tonto_direita.bmp` e `Boss_tonto_esquerda.bmp`; ao ser derrotado, usa a
+mesma pose de morte do boss 1. Durante a carga usa `boss2_preparando.bmp` e
+`boss2_atirando.bmp`. As quatro imagens direcionais do laser sao recortadas nas
+faixas opacas e carregadas como BMPs com transparencia preservada.
+
 ## Primeiro boss: ciclo de ataque
 
 O boss persegue o jogador com metade da velocidade do player. Depois de um
