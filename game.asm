@@ -1393,7 +1393,7 @@ main:
 
     mov rdi, r12
     lea rsi, [rsp+64]
-    call SDL_RenderDrawRect
+    ; call SDL_RenderDrawRect ; hitbox de depuracao do ataque
 
 .sem_hitbox_ataque:
 
@@ -1417,11 +1417,11 @@ main:
 
     mov rdi, r12
     lea rsi, [rsp+64]
-    call SDL_RenderDrawRect       
+    ; call SDL_RenderDrawRect ; hitbox de depuracao do jogador
 
     mov rdi, r12
     lea rsi, [rsp+64]            
-    call SDL_RenderDrawRect
+    ; call SDL_RenderDrawRect ; hitbox de depuracao do jogador
 
     ; Define a cor do "pincel" do SDL para Vermelho (R=255, G=0, B=0, Alpha=255)
     cmp dword [percival_vivo], 1
@@ -1448,7 +1448,7 @@ main:
 
     mov rdi, r12
     lea rsi, [rsp+64]
-    call SDL_RenderDrawRect
+    ; call SDL_RenderDrawRect ; hitbox de depuracao do inimigo
 
 .sem_hitbox_boss:
     
@@ -1469,7 +1469,7 @@ main:
 
     mov rdi, r12
     lea rsi, [rsp+64]
-    call SDL_RenderDrawRect
+    ; call SDL_RenderDrawRect ; hitbox de depuracao da parede
     
     mov dword [rsp+64], WALL2_X
     mov dword [rsp+68], WALL2_Y
@@ -1478,7 +1478,7 @@ main:
 
     mov rdi, r12
     lea rsi, [rsp+64]
-    call SDL_RenderDrawRect
+    ; call SDL_RenderDrawRect ; hitbox de depuracao da parede
 
     mov dword [rsp+64], WALL3_X
     mov dword [rsp+68], WALL3_Y
@@ -1487,7 +1487,7 @@ main:
 
     mov rdi, r12
     lea rsi, [rsp+64]
-    call SDL_RenderDrawRect
+    ; call SDL_RenderDrawRect ; hitbox de depuracao da parede
 
     mov dword [rsp+64], WALL4_X
     mov dword [rsp+68], WALL4_Y
@@ -1496,7 +1496,7 @@ main:
 
     mov rdi, r12
     lea rsi, [rsp+64]
-    call SDL_RenderDrawRect
+    ; call SDL_RenderDrawRect ; hitbox de depuracao da parede
 
     mov dword [rsp+64], WALL5_X
     mov dword [rsp+68], WALL5_Y
@@ -1505,7 +1505,7 @@ main:
 
     mov rdi, r12
     lea rsi, [rsp+64]
-    call SDL_RenderDrawRect
+    ; call SDL_RenderDrawRect ; hitbox de depuracao da parede
 
     cmp byte [cena_atual], 0
     je  .hitbox_camp
@@ -1527,7 +1527,7 @@ main:
 .desenha_obstaculo_central:
     mov rdi, r12
     lea rsi, [rsp+64]
-    call SDL_RenderDrawRect
+    ; call SDL_RenderDrawRect ; hitbox de depuracao do objeto central
 
 .apresenta_quadro:
      ; Tela de morte por cima de tudo, reduzida e centralizada.

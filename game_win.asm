@@ -225,6 +225,7 @@ section .data
     img_file db "assets/background/chao.bmp", 0         ; mapa entrada
     img_file2 db "assets/background/chao2.bmp", 0       ; mapa percival 
     img_file3 db "assets/background/chao3.bmp", 0     ; mapa 3
+    img_file4 db "assets/background/chao960.bmp", 0
     cena_atual db 0             ; comeca no mapa da fogueira
 
     ; SFX
@@ -814,13 +815,21 @@ main:
 .y_limit_start:  
     mov  eax, [rei_y]
     test eax, eax
-    jge  .y_min_ok
+    jge .y_min_ok
     cmp byte [cena_atual], 0  ; vê se tá no mapa 0 
     je .trocar_cena2            ; troca cena
-    cmp byte [cena_atual], 1  ; vê se tá no mapa 1  
-    jne .bloqueia_topo        ; bloqueia a prox entrada até q o boss morra
-    cmp dword [percival_vivo], 0 ; se boss 1 morto
-    je  .trocar_cena3
+    cmp byte [cena_atual], 1    ; vê se tá no mapa 1  
+    je .verifica_boss1_morto      ; bloqueia a prox entrada até q o boss morra
+    cmp byte [cena_atual], 2    ; ve a cena q está 
+    jne  .bloqueia_topo
+    cmp  dword [percival_vivo], 0   ; verifica se gawain morreu
+    je   .trocar_cena4
+    jmp  .bloqueia_topo
+
+.verifica_boss1_morto:
+    cmp  dword [percival_vivo], 0   
+    je   .trocar_cena3
+
 .bloqueia_topo:
     xor  eax, eax
     jmp .y_min_ok
@@ -864,6 +873,21 @@ main:
     lea  rdi, [img_file3]            
     call CarregarTextura             
     mov  r15, rax                     
+    jmp  .teclado
+
+.trocar_cena4:
+    mov  byte [cena_atual], 0
+    mov  dword [rei_x], ARENA_ENTRADA_X
+    mov  dword [rei_y], H - BOXREI_A - 35
+    mov  dword [percival_vivo], 0
+    mov  dword [boss2_laser_ativo], 0
+    mov  dword [intro_ativa], 0
+
+    mov  rdi, r15
+    chamar SDL_DestroyTexture
+    lea  rdi, [img_file]
+    call CarregarTextura
+    mov  r15, rax
     jmp  .teclado
 
 .y_min_ok:
@@ -1383,7 +1407,7 @@ main:
 
     mov rdi, r12
     lea rsi, [rsp+64]
-    chamar SDL_RenderDrawRect
+    ; chamar SDL_RenderDrawRect ; hitbox de depuracao do ataque
 
 .sem_hitbox_ataque:
 
@@ -1407,11 +1431,11 @@ main:
 
     mov rdi, r12
     lea rsi, [rsp+64]
-    chamar SDL_RenderDrawRect       
+    ; chamar SDL_RenderDrawRect ; hitbox de depuracao do jogador
 
     mov rdi, r12
     lea rsi, [rsp+64]            
-    chamar SDL_RenderDrawRect
+    ; chamar SDL_RenderDrawRect ; hitbox de depuracao do jogador
 
     ; Define a cor do "pincel" do SDL para Vermelho (R=255, G=0, B=0, Alpha=255)
     cmp dword [percival_vivo], 1
@@ -1438,7 +1462,7 @@ main:
 
     mov rdi, r12
     lea rsi, [rsp+64]
-    chamar SDL_RenderDrawRect
+    ; chamar SDL_RenderDrawRect ; hitbox de depuracao do inimigo
 
 .sem_hitbox_boss:
     
@@ -1459,7 +1483,7 @@ main:
 
     mov rdi, r12
     lea rsi, [rsp+64]
-    chamar SDL_RenderDrawRect
+    ; chamar SDL_RenderDrawRect ; hitbox de depuracao da parede
     
     mov dword [rsp+64], WALL2_X
     mov dword [rsp+68], WALL2_Y
@@ -1468,7 +1492,7 @@ main:
 
     mov rdi, r12
     lea rsi, [rsp+64]
-    chamar SDL_RenderDrawRect
+    ; chamar SDL_RenderDrawRect ; hitbox de depuracao da parede
 
     mov dword [rsp+64], WALL3_X
     mov dword [rsp+68], WALL3_Y
@@ -1477,7 +1501,7 @@ main:
 
     mov rdi, r12
     lea rsi, [rsp+64]
-    chamar SDL_RenderDrawRect
+    ; chamar SDL_RenderDrawRect ; hitbox de depuracao da parede
 
     mov dword [rsp+64], WALL4_X
     mov dword [rsp+68], WALL4_Y
@@ -1486,7 +1510,7 @@ main:
 
     mov rdi, r12
     lea rsi, [rsp+64]
-    chamar SDL_RenderDrawRect
+    ; chamar SDL_RenderDrawRect ; hitbox de depuracao da parede
 
     mov dword [rsp+64], WALL5_X
     mov dword [rsp+68], WALL5_Y
@@ -1495,7 +1519,7 @@ main:
 
     mov rdi, r12
     lea rsi, [rsp+64]
-    chamar SDL_RenderDrawRect
+    ; chamar SDL_RenderDrawRect ; hitbox de depuracao da parede
 
     cmp byte [cena_atual], 0
     je  .hitbox_camp
@@ -1517,7 +1541,7 @@ main:
 .desenha_obstaculo_central:
     mov rdi, r12
     lea rsi, [rsp+64]
-    chamar SDL_RenderDrawRect
+    ; chamar SDL_RenderDrawRect ; hitbox de depuracao do objeto central
 
 .apresenta_quadro:
      ; Tela de morte por cima de tudo, reduzida e centralizada.
