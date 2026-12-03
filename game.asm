@@ -547,6 +547,11 @@ main:
     call Mix_LoadMUS
     mov  [percival_theme], rax
 
+    lea  rdi, [gawain_theme_f]       
+    call Mix_LoadMUS                 
+    mov  [gawain_theme], rax         
+
+
     lea  rdi, [game_over_f]
     call Mix_LoadMUS
     mov  [game_over], rax
@@ -809,8 +814,8 @@ main:
 .trocar_cena2:
     call IniciarEntradaArena       ; entrada inferior, seguida da caminhada automatica
     
-    mov  rdi, [percival_theme]     ; <-- NOVO
-    call TrocarMusica              ; <-- NOVO
+    mov  rdi, [percival_theme]     
+    call TrocarMusica              
 
     mov rdi, r15                     
     call SDL_DestroyTexture          
@@ -836,6 +841,9 @@ main:
     mov  dword [percival_vivo], 0
     mov  dword [intro_ativa], INTRO_BOSS2
     mov  dword [intro_contador], 0
+
+    mov  rdi, [gawain_theme]         
+    call TrocarMusica
 
     mov  rdi, r15                     
     call SDL_DestroyTexture          
@@ -1652,6 +1660,12 @@ main:
 
 .sem_free_percival:
 
+ mov  rdi, [gawain_theme]     
+    test rdi, rdi
+    jz   .sem_free_gawain
+    call Mix_FreeMusic
+.sem_free_gawain:
+
     mov  rdi, [game_over]
     test rdi, rdi
     jz   .sem_free_game_over
@@ -2374,8 +2388,8 @@ BossAttacked:
 BossDied:
     mov rdi , [snd_boss_death] ; Som da morte
     call TocarSom
-    xor  edi, edi                  ; <-- NOVO: 0 = silencio
-    call TrocarMusica              ; <-- NOVO
+    xor  edi, edi                   ; 0 = silencio
+    call TrocarMusica              
     mov dword [boss_estado], BOSS_MORTO
     mov dword [boss_frame], BOSS_FRAME_MORTE
     mov dword [boss_contador], 0

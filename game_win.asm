@@ -480,6 +480,30 @@ main:
     mov  rdi, rax
     mov  esi, SDL_BLENDMODE_BLEND
     chamar SDL_SetTextureBlendMode
+    lea  rdi, [boss2_laser_direita_bmp]
+    call CarregarTextura
+    mov  [boss2_laser_direita_textura], rax
+    mov  rdi, rax
+    mov  esi, SDL_BLENDMODE_BLEND
+    chamar SDL_SetTextureBlendMode
+    lea  rdi, [boss2_laser_esquerda_bmp]
+    call CarregarTextura
+    mov  [boss2_laser_esquerda_textura], rax
+    mov  rdi, rax
+    mov  esi, SDL_BLENDMODE_BLEND
+    chamar SDL_SetTextureBlendMode
+    lea  rdi, [boss2_laser_cima_bmp]
+    call CarregarTextura
+    mov  [boss2_laser_cima_textura], rax
+    mov  rdi, rax
+    mov  esi, SDL_BLENDMODE_BLEND
+    chamar SDL_SetTextureBlendMode
+    lea  rdi, [boss2_laser_baixo_bmp]
+    call CarregarTextura
+    mov  [boss2_laser_baixo_textura], rax
+    mov  rdi, rax
+    mov  esi, SDL_BLENDMODE_BLEND
+    chamar SDL_SetTextureBlendMode
 
     ; ataque
     lea rdi, [reiAUp_bmp]
@@ -536,6 +560,11 @@ main:
     lea  rdi, [percival_theme_f]
     chamar Mix_LoadMUS
     mov  [percival_theme], rax
+
+    lea  rdi, [gawain_theme_f]       
+    chamar Mix_LoadMUS                 
+    mov  [gawain_theme], rax         
+
 
     lea  rdi, [game_over_f]
     chamar Mix_LoadMUS
@@ -799,8 +828,8 @@ main:
 .trocar_cena2:
     call IniciarEntradaArena       ; entrada inferior, seguida da caminhada automatica
     
-    mov  rdi, [percival_theme]     ; <-- NOVO
-    call TrocarMusica              ; <-- NOVO
+    mov  rdi, [percival_theme]     
+    call TrocarMusica              
 
     mov rdi, r15                     
     chamar SDL_DestroyTexture          
@@ -821,10 +850,14 @@ main:
     mov  dword [boss_frame], BOSS_FRAME_ANDANDO
     mov  dword [boss_contador], 0
     mov  dword [boss_meio_passo], 0
+    mov  dword [boss2_laser_ativo], 0
     mov  dword [boss2_em_movimento], 0
     mov  dword [percival_vivo], 0
     mov  dword [intro_ativa], INTRO_BOSS2
     mov  dword [intro_contador], 0
+
+    mov  rdi, [gawain_theme]         
+    call TrocarMusica
 
     mov  rdi, r15                     
     chamar SDL_DestroyTexture          
@@ -1080,6 +1113,9 @@ main:
     xor  edx, edx
     lea  rcx, [boss2_desenho_rect]
     chamar SDL_RenderCopy
+    cmp dword [boss_estado], BOSS2_LASER
+    jne .pula_desenho_boss1
+    call DesenharLaserBoss2
     jmp .pula_desenho_boss1
 .desenha_boss2_morto:
     call PrepararDesenhoBoss
@@ -1585,6 +1621,14 @@ main:
     chamar SDL_DestroyTexture
     mov  rdi, [boss2_tonto_esquerda_textura]
     chamar SDL_DestroyTexture
+    mov  rdi, [boss2_laser_direita_textura]
+    chamar SDL_DestroyTexture
+    mov  rdi, [boss2_laser_esquerda_textura]
+    chamar SDL_DestroyTexture
+    mov  rdi, [boss2_laser_cima_textura]
+    chamar SDL_DestroyTexture
+    mov  rdi, [boss2_laser_baixo_textura]
+    chamar SDL_DestroyTexture
     mov  rdi, r15
     chamar SDL_DestroyTexture
     mov  rdi, [king_idle]
@@ -1629,6 +1673,12 @@ main:
     chamar Mix_FreeMusic
 
 .sem_free_percival:
+
+ mov  rdi, [gawain_theme]     
+    test rdi, rdi
+    jz   .sem_free_gawain
+    chamar Mix_FreeMusic
+.sem_free_gawain:
 
     mov  rdi, [game_over]
     test rdi, rdi
@@ -1680,6 +1730,7 @@ ReiniciarPartida:
     mov  dword [boss_dash_vx], 0
     mov  dword [boss_dash_vy], 0
     mov  dword [boss_meio_passo], 0
+    mov  dword [boss2_laser_ativo], 0
     mov  dword [percival_vivo], 0 ; boss ausente na fogueira e durante a entrada
     mov  qword [percival_hitbox], 0
     mov  qword [percival_hitbox + 8], 0
@@ -1854,6 +1905,8 @@ AtualizarBoss:
     je   .carga
     cmp  dword [boss_estado], BOSS_DASH
     je   .dash
+    cmp  dword [boss_estado], BOSS2_LASER
+    je   .laser_boss2
     cmp  dword [boss_estado], BOSS_VULNERAVEL
     je   .vulneravel
 
@@ -1883,6 +1936,12 @@ AtualizarBoss:
     jmp  .fim
 
 .inicia_dash:
+    cmp  byte [cena_atual], 2
+    jne  .mira_dash
+    test dword [rei_x], 1
+    jz   .mira_dash
+    jmp  .inicia_laser_boss2
+.mira_dash:
     ; Mira no centro atual do jogador uma unica vez; nao o segue durante o dash.
     mov  eax, [rei_x]
     add  eax, BOXREI_L / 2 - BOSS_CENTRO_X
@@ -1921,6 +1980,101 @@ AtualizarBoss:
     mov  dword [boss_contador], 0
     mov rdi, [snd_percival_dash] ; som do dash
     call TocarSom
+    jmp .dash
+
+.inicia_laser_boss2:
+    mov dword [boss_estado], BOSS2_LASER
+    mov dword [boss_contador], 0
+    mov dword [boss2_laser_ativo], 1
+    mov eax, [boss_rect]
+    add eax, BOSS_CENTRO_X
+    cvtsi2ss xmm0, eax
+    movss [boss2_laser_x], xmm0
+    mov eax, [boss_rect + 4]
+    add eax, BOSS_CENTRO_Y
+    cvtsi2ss xmm0, eax
+    movss [boss2_laser_y], xmm0
+    mov eax, [rei_x]
+    add eax, BOXREI_L / 2
+    mov ecx, [boss_rect]
+    add ecx, BOSS_CENTRO_X
+    sub eax, ecx
+    mov r8d, eax
+    test r8d, r8d
+    jns .laser_abs_dx
+    neg r8d
+.laser_abs_dx:
+    mov edx, [rei_y]
+    add edx, BOXREI_A / 2
+    mov ecx, [boss_rect + 4]
+    add ecx, BOSS_CENTRO_Y
+    sub edx, ecx
+    mov r9d, edx
+    test r9d, r9d
+    jns .laser_abs_dy
+    neg r9d
+.laser_abs_dy:
+    cmp r8d, r9d
+    ja .laser_horizontal
+    jmp .laser_vertical
+.laser_horizontal:
+    test eax, eax
+    js .laser_esquerda
+    mov dword [boss2_laser_direcao], 0
+    jmp .laser_normalizar
+.laser_esquerda:
+    mov dword [boss2_laser_direcao], 1
+    jmp .laser_normalizar
+.laser_vertical:
+    test edx, edx
+    js .laser_cima
+    mov dword [boss2_laser_direcao], 3
+    jmp .laser_normalizar
+.laser_cima:
+    mov dword [boss2_laser_direcao], 2
+
+.laser_normalizar:
+    cvtsi2ss xmm0, eax
+    cvtsi2ss xmm1, edx
+    movaps xmm2, xmm0
+    mulss xmm2, xmm0
+    movaps xmm3, xmm1
+    mulss xmm3, xmm1
+    addss xmm2, xmm3
+    xorps xmm3, xmm3
+    ucomiss xmm2, xmm3
+    je .laser_direcao_zero
+    sqrtss xmm2, xmm2
+    mov eax, BOSS2_LASER_VELOCIDADE
+    cvtsi2ss xmm3, eax
+    divss xmm3, xmm2
+    mulss xmm0, xmm3
+    mulss xmm1, xmm3
+    movss [boss2_laser_vx], xmm0
+    movss [boss2_laser_vy], xmm1
+    jmp .laser_boss2
+.laser_direcao_zero:
+    xorps xmm0, xmm0
+    mov eax, BOSS2_LASER_VELOCIDADE
+    cvtsi2ss xmm1, eax
+    movss [boss2_laser_vx], xmm0
+    movss [boss2_laser_vy], xmm1
+    jmp .laser_boss2
+
+.laser_boss2:
+    cmp dword [boss_contador], BOSS2_LASER_QUADROS
+    jae .laser_boss2_fim
+    mov dword [boss_frame], BOSS_FRAME_ANDANDO
+    call AtualizarLaserBoss2
+    inc dword [boss_contador]
+    jmp .fim
+
+.laser_boss2_fim:
+    mov dword [boss2_laser_ativo], 0
+    mov dword [boss_estado], BOSS_PERSEGUIR
+    mov dword [boss_contador], 0
+    call AtualizarPercivalHitbox
+    jmp .fim
 
 .dash:
     cmp  byte [cena_atual], 2
@@ -2014,20 +2168,21 @@ AtualizarBoss:
 .inicia_vulneravel:
     mov  dword [boss_estado], BOSS_VULNERAVEL
     mov  dword [boss_contador], 0
+    mov  dword [boss2_laser_ativo], 0
     call AtualizarPercivalHitbox
 .vulneravel:
     cmp  byte [cena_atual], 2
     je   .vulneravel_boss2
     cmp  dword [boss_contador], BOSS_VULNERAVEL_QUADROS
     jae  .volta_perseguir
+    jmp  .vulneravel_frame
+.vulneravel_boss2:
+    cmp  dword [boss_contador], BOSS2_VULNERAVEL_QUADROS
+    jae  .volta_perseguir
 .vulneravel_frame:
     mov  dword [boss_frame], BOSS_FRAME_VULNERAVEL
     inc  dword [boss_contador]
     jmp  .fim
-.vulneravel_boss2:
-    cmp  dword [boss_contador], BOSS2_VULNERAVEL_QUADROS
-    jae  .volta_perseguir
-    jmp  .vulneravel_frame
 .volta_perseguir:
     mov  dword [boss_estado], BOSS_PERSEGUIR
     mov  dword [boss_contador], 0
@@ -2249,8 +2404,8 @@ BossAttacked:
 BossDied:
     mov rdi , [snd_boss_death] ; Som da morte
     call TocarSom
-    xor  edi, edi                  ; <-- NOVO: 0 = silencio
-    call TrocarMusica              ; <-- NOVO
+    xor  edi, edi                   ; 0 = silencio
+    call TrocarMusica              
     mov dword [boss_estado], BOSS_MORTO
     mov dword [boss_frame], BOSS_FRAME_MORTE
     mov dword [boss_contador], 0
@@ -2367,5 +2522,5 @@ CarregarSom:
     pop rbx
     ret
 
-%include "boss2.asm"
+%include "boss2_win.asm"
 
